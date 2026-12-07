@@ -1,0 +1,160 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+
+import 'ai_settings.dart';
+
+class AiException implements Exception {
+  final String message;
+  const AiException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// 极简 OpenAI 兼容客户端：只做 /chat/completions，支持图片输入。
+class AiClient {
+  final AiConfig config;
+  final http.Client _http;
+
+  AiClient(this.config, {http.Client? client}) : _http = client ?? http.Client();
+
+  String get _endpoint {
+    var base = config.effectiveBaseUrl.trim();
+    while (base.endsWith('/')) {
+      base = base.substring(0, base.length - 1);
+    }
+    if (base.endsWith('/chat/completions')) return base;
+    return '$base/chat/completions';
+  }
+
+  /// 返回模型的纯文本回复。
+  Future<String> complete({
+    required String system,
+    required String user,
+    List<Uint8List> images = const [],
+    int maxTokens = 1400,
+    double temperature = 0.4,
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
+    if (!config.hasKey) {
+      throw const AiException('还没有配置 AI 接口，请到 设置 → AI 接口 填写 API Key');
+    }
+    if (!config.canSee) {
+      throw const AiException('当前服务商没有可用的视觉模型，请换一个（推荐智谱 glm-4v-flash）');
+    }
+    final model = config.effectiveVisionModel;
+
+    final content = <Map<String, dynamic>>[
+      {'type': 'text', 'text': user},
+      for (final img in images)
+        {
+          'type': 'image_url',
+          'image_url': {'url': 'data:image/jpeg;base64,${base64Encode(img)}'},
+        },
+    ];
+
+    final body = jsonEncode({
+      'model': model,
+      'messages': [
+        {'role': 'system', 'content': system},
+        {'role': 'user', 'content': images.isEmpty ? user : content},
+      ],
+      'temperature': temperature,
+      'max_tokens': maxTokens,
+      'stream': false,
+    });
+
+    http.Response res;
+    try {
+      res = await _http
+          .post(
+            Uri.parse(_endpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${config.apiKey.trim()}',
+            },
+            body: body,
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const AiException('请求超时了，检查网络或换个模型再试');
+    } catch (err) {
+      throw AiException('连不上接口：$err');
+    }
+
+    if (res.statusCode != 200) {
+      throw AiException(_errorText(res));
+    }
+
+    final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+    if (decoded is! Map) throw const AiException('接口返回格式不认识');
+    final choices = decoded['choices'];
+    if (choices is! List || choices.isEmpty) {
+      final err = decoded['error'];
+      throw AiException(err is Map ? '${err['message']}' : '接口没有返回内容');
+    }
+    final message = (choices.first as Map)['message'];
+    final text = message is Map ? message['content'] : null;
+    if (text is String && text.trim().isNotEmpty) return text.trim();
+    throw const AiException('模型返回了空内容，换个模型试试');
+  }
+
+  String _errorText(http.Response res) {
+    var detail = '';
+    try {
+      final j = jsonDecode(utf8.decode(res.bodyBytes));
+      if (j is Map) {
+        final e = j['error'];
+        detail = e is Map ? '${e['message']}' : '${j['message'] ?? ''}';
+      }
+    } catch (_) {
+      detail = utf8.decode(res.bodyBytes, allowMalformed: true);
+    }
+    if (detail.length > 200) detail = '${detail.substring(0, 200)}…';
+    switch (res.statusCode) {
+      case 401:
+      case 403:
+        return 'API Key 无效或没有权限（401/403）${detail.isEmpty ? '' : '：$detail'}';
+      case 402:
+        return '账户余额不足（402）${detail.isEmpty ? '' : '：$detail'}';
+      case 404:
+        return '接口地址或模型名不对（404）${detail.isEmpty ? '' : '：$detail'}';
+      case 429:
+        return '被限流或额度用完（429），稍后再试${detail.isEmpty ? '' : '：$detail'}';
+      default:
+        return '接口报错 ${res.statusCode}${detail.isEmpty ? '' : '：$detail'}';
+    }
+  }
+
+  /// 从模型回复里抠出 JSON（兼容 ```json 围栏和前后废话）。
+  static Object? extractJson(String text) {
+    var s = text.trim();
+    final fence = RegExp(r'```(?:json)?\s*([\s\S]*?)```').firstMatch(s);
+    if (fence != null) s = fence.group(1)!.trim();
+    try {
+      return jsonDecode(s);
+    } catch (_) {}
+    for (final pair in [('{', '}'), ('[', ']')]) {
+      final start = s.indexOf(pair.$1);
+      final end = s.lastIndexOf(pair.$2);
+      if (start >= 0 && end > start) {
+        try {
+          return jsonDecode(s.substring(start, end + 1));
+        } catch (_) {}
+      }
+    }
+    return null;
+  }
+
+  Future<String> ping() => complete(
+        system: '你是一个连通性测试助手。',
+        user: '只回复两个字：可用',
+        maxTokens: 16,
+        temperature: 0,
+        timeout: const Duration(seconds: 30),
+      );
+
+  void close() => _http.close();
+}
