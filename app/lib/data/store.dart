@@ -214,6 +214,13 @@ class AppState extends ChangeNotifier {
     await _persistSettings();
   }
 
+  /// 仅供测试注入检查结果。
+  @visibleForTesting
+  void debugSetUpdate(UpdateInfo? info) {
+    _update = info;
+    notifyListeners();
+  }
+
   Future<void> setAutoUpdateCheck(bool value) async {
     if (_autoUpdateCheck == value) return;
     _autoUpdateCheck = value;

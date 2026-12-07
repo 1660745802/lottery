@@ -62,7 +62,7 @@
 
 ```bash
 flutter pub get
-flutter test          # 85 个单元测试：奖级规则 / 复式计奖 / CSV / AI 协议 / 拍照解析 / 回测引擎 / 更新检测
+flutter test          # 89 个单元测试：奖级规则 / 复式计奖 / CSV / AI 协议 / 拍照解析 / 回测引擎 / 更新检测
 flutter build apk --release
 flutter build apk --release --split-per-abi   # 分架构小包
 ```

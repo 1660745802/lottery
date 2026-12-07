@@ -76,7 +76,7 @@ Flutter 3.44 / Dart 3.12，源码在 [`app/`](app/)。
 ```bash
 cd app
 flutter pub get
-flutter test                                    # 85 个单元测试
+flutter test                                    # 89 个单元测试
 flutter build apk --release --split-per-abi     # 分架构包
 dart run tool/backtest_cli.dart ssq 200 5 30    # 命令行回测：彩种 期数 每期注数 窗口
 ```

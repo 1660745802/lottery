@@ -53,7 +53,7 @@ Future<void> showUpdateDialog(
                 '当前 ${state.appVersion}${newer ? ' → 最新 ${info.version}' : ''}',
                 style: label(11.5, c.faint),
               ),
-              if (info.notes.isNotEmpty) ...[
+              if (newer && info.notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 220),
