@@ -83,7 +83,7 @@ class PickSuggestion {
   const PickSuggestion(this.row, this.reason);
 }
 
-/// 回测用的选号策略：只作为对照组，不对外提供「预测」。
+/// 回测用的选号策略，互为对照组。
 List<PickSuggestion> localPicks(
   GameConfig game,
   DrawStats stats,

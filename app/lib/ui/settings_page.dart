@@ -117,7 +117,7 @@ class SettingsPage extends StatelessWidget {
                   _Info(
                     icon: Icons.casino_outlined,
                     title: '关于选号',
-                    subtitle: '彩票每期独立随机，本地统计和 AI 参考都不能提高中奖概率，只是选号风格',
+                    subtitle: '彩票每期独立随机，任何号码的中奖概率都一样；回测只用来检验选号风格',
                   ),
                 ]),
                 const SizedBox(height: 18),
