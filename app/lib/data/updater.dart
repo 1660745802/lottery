@@ -75,14 +75,25 @@ int compareVersions(String a, String b) {
 class UpdateCheck {
   final UpdateInfo? latest;
   final String? error;
-  const UpdateCheck({this.latest, this.error});
+  final String? source; // 命中的源，便于排查
+  const UpdateCheck({this.latest, this.error, this.source});
   bool get ok => latest != null;
 }
 
 const _ua = 'piaojia-app';
 const _timeout = Duration(seconds: 12);
 
-/// 先问 GitHub Releases API；国内网络失败时退回 jsDelivr 上的 latest.json。
+/// 版本源，按顺序试。
+///
+/// jsDelivr 的 `@main` 会缓存分支内容（加 query 也刷不掉），发新版后可能长时间
+/// 停在旧版本；`@latest` 解析的是最新 release 的 tag，跟着发布走，所以优先用它。
+const _cdnSources = <(String, String)>[
+  ('jsDelivr', 'https://cdn.jsdelivr.net/gh/$kRepoOwner/$kRepoName@latest/latest.json'),
+  ('jsDelivr Fastly', 'https://fastly.jsdelivr.net/gh/$kRepoOwner/$kRepoName@latest/latest.json'),
+  ('jsDelivr Gcore', 'https://gcore.jsdelivr.net/gh/$kRepoOwner/$kRepoName@latest/latest.json'),
+];
+
+/// 先问 GitHub Releases API；连不上时依次退回国内可直连的 CDN 版本清单。
 Future<UpdateCheck> fetchLatestRelease({http.Client? client}) async {
   final http.Client c = client ?? http.Client();
   final errors = <String>[];
@@ -99,7 +110,7 @@ Future<UpdateCheck> fetchLatestRelease({http.Client? client}) async {
             ...Map<String, dynamic>.from(raw),
             'apkUrl': _pickApk(raw['assets']),
           });
-          if (info != null) return UpdateCheck(latest: info);
+          if (info != null) return UpdateCheck(latest: info, source: 'GitHub');
           errors.add('发布信息格式不正确');
         }
       } else if (res.statusCode == 404) {
@@ -111,21 +122,19 @@ Future<UpdateCheck> fetchLatestRelease({http.Client? client}) async {
       errors.add('GitHub 连接失败');
     }
 
-    // 备用：CDN 上的版本清单（国内可直连）。
-    try {
-      final res = await c.get(
-        Uri.parse('https://cdn.jsdelivr.net/gh/$kRepoOwner/$kRepoName@main/latest.json'),
-        headers: const {'User-Agent': _ua},
-      ).timeout(_timeout);
-      if (res.statusCode == 200) {
-        final info = UpdateInfo.fromJson(jsonDecode(utf8.decode(res.bodyBytes)));
-        if (info != null) return UpdateCheck(latest: info);
-        errors.add('版本清单格式不正确');
-      } else {
-        errors.add('备用源返回 ${res.statusCode}');
+    for (final (name, url) in _cdnSources) {
+      try {
+        final res = await c.get(Uri.parse(url), headers: const {'User-Agent': _ua}).timeout(_timeout);
+        if (res.statusCode == 200) {
+          final info = UpdateInfo.fromJson(jsonDecode(utf8.decode(res.bodyBytes)));
+          if (info != null) return UpdateCheck(latest: info, source: name);
+          errors.add('$name 版本清单格式不正确');
+        } else {
+          errors.add('$name 返回 ${res.statusCode}');
+        }
+      } catch (err) {
+        errors.add('$name 连接失败');
       }
-    } catch (err) {
-      errors.add('备用源连接失败');
     }
     return UpdateCheck(error: errors.join('；'));
   } finally {

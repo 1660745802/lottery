@@ -118,9 +118,41 @@ void main() {
       });
       final res = await fetchLatestRelease(client: client);
       expect(res.latest!.version, '0.6.0');
+      expect(res.source, 'jsDelivr');
     });
 
-    test('两个源都失败时给出可读原因，不抛异常', () async {
+    test('CDN 走 @latest（tag）而不是会缓存的 @main', () async {
+      final client = mock((req) async {
+        if (req.url.host == 'api.github.com') throw const SocketException('blocked');
+        expect(req.url.path, contains('@latest/'));
+        expect(req.url.path, isNot(contains('@main/')));
+        return http.Response(
+          jsonEncode({'version': '0.6.0'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      expect((await fetchLatestRelease(client: client)).ok, isTrue);
+    });
+
+    test('主 CDN 挂了继续试 Fastly / Gcore 镜像', () async {
+      final hosts = <String>[];
+      final client = mock((req) async {
+        hosts.add(req.url.host);
+        if (req.url.host != 'gcore.jsdelivr.net') throw const SocketException('blocked');
+        return http.Response(
+          jsonEncode({'version': '0.7.0'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final res = await fetchLatestRelease(client: client);
+      expect(res.latest!.version, '0.7.0');
+      expect(res.source, 'jsDelivr Gcore');
+      expect(hosts, ['api.github.com', 'cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'gcore.jsdelivr.net']);
+    });
+
+    test('所有源都失败时给出可读原因，不抛异常', () async {
       final client = mock((req) async => http.Response('nope', 503));
       final res = await fetchLatestRelease(client: client);
       expect(res.ok, isFalse);

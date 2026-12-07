@@ -22,7 +22,9 @@ class SettingsPage extends StatelessWidget {
       animation: state,
       builder: (context, _) {
         return Scaffold(
-          backgroundColor: Colors.transparent,
+          // 这个页面既可能是底部 Tab，也可能被 push 成独立路由，
+          // 必须自带货底色，否则独立路由下透明背景会露出黑底。
+          backgroundColor: context.c.bg,
           body: SafeArea(
             bottom: false,
             child: ListView(
@@ -156,12 +158,14 @@ class SettingsPage extends StatelessWidget {
           padding: const EdgeInsets.only(left: 2, bottom: 8),
           child: Text(title, style: label(11, context.c.faint)),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: context.c.surface,
+        // 用 Material 而不是 DecoratedBox 当卡片底，ListTile 的水波纹才画得出来。
+        Material(
+          color: context.c.surface,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: context.c.line),
+            side: BorderSide(color: context.c.line),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var i = 0; i < children.length; i++) ...[

@@ -10,7 +10,7 @@
 - **开奖一览**：最新一期号码、奖池、销量、各奖级单注奖金，以及往期开奖。
 - **统计**：净收益、投入、奖金、回本倍数、中奖率、奖级分布、近半年投入/奖金柱状图。
 - **导入导出**：JSON 完整备份、CSV 表格（Excel 可打开），通过系统分享发送到微信/网盘，导入时自动去重合并。
-- **更新检测**：启动时自动检查新版本（每 24 小时最多一次，可在设置里关闭），设置 → 关于 → 检查更新可手动查。发现新版弹出更新说明，一键跳浏览器下载对应架构 APK；同一版本点过「稍后再说」不再自动提示。优先 GitHub Releases API，失败时退回 jsDelivr 上的 `latest.json`（国内可直连）。
+- **更新检测**：启动时自动检查新版本（每 24 小时最多一次，可在设置里关闭），设置 → 关于 → 检查更新可手动查。发现新版弹出更新说明，一键跳浏览器下载对应架构 APK；同一版本点过「稍后再说」不再自动提示。优先 GitHub Releases API，失败时依次退回 jsDelivr（cdn / Fastly / Gcore）上的 `latest.json`，走 `@latest` 标签解析最新 release，国内可直连。
 - **数据本地化**：所有记录保存在设备私有目录，不上传任何服务器；只有开奖号码来自公开接口，以及你主动发起的 AI 请求。
 
 ## AI 接口（自备 Key）
@@ -76,7 +76,14 @@ flutter build apk --release --split-per-abi   # 分架构小包
 2. `lib/data/version.dart` 的 `kAppVersionFallback`（读不到安装包版本时的兜底）
 3. 仓库根目录 `latest.json`（更新检测的国内备用源，`apkUrl` 指向该版 arm64 包）
 
-然后 `flutter build apk --release --split-per-abi`，把三个 APK 传到 GitHub Release（tag `vx.y.z`）。
+顺序很重要：
+
+1. 先把改动（含 `latest.json`）提交并推到 `main`；
+2. 再 `gh release create vx.y.z ...` 上传三个 APK —— CDN 备用源读的是 `@latest`，也就是最新 release 指向的那个 commit，`latest.json` 必须已经在里面；
+3. 如果之前发过版，顺手刷一下分支缓存，让老版本 App 也能立刻看到新版：
+   `curl -s "https://purge.jsdelivr.net/gh/1660745802/lottery@main/latest.json"`
+
+构建：`flutter build apk --release --split-per-abi` 加 `flutter build apk --release`（universal）。
 App 端优先读 Releases API 的 `assets`，自动挑 arm64 → universal → 任意 apk。
 
 ## 界面

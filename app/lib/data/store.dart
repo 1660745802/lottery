@@ -40,6 +40,7 @@ class AppState extends ChangeNotifier {
   UpdateInfo? _update;
   bool _checkingUpdate = false;
   String? _updateError;
+  String? _updateSource;
 
   String get appVersion => _appVersion;
   bool get autoUpdateCheck => _autoUpdateCheck;
@@ -47,6 +48,7 @@ class AppState extends ChangeNotifier {
   UpdateInfo? get update => _update;
   bool get checkingUpdate => _checkingUpdate;
   String? get updateError => _updateError;
+  String? get updateSource => _updateSource;
 
   /// 有比当前版本新的发布，且用户没有对这一版点过「稍后」。
   UpdateInfo? get pendingUpdate {
@@ -242,6 +244,7 @@ class AppState extends ChangeNotifier {
     final result = await fetchLatestRelease();
     _checkingUpdate = false;
     _lastUpdateCheck = DateTime.now();
+    _updateSource = result.source;
     if (result.ok) {
       _update = result.latest;
     } else {

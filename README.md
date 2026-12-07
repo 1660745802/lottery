@@ -73,7 +73,7 @@ flutter build apk --release --split-per-abi     # 分架构包
 ```
 app/            Flutter 工程（lib/data 数据与算法，lib/ui 界面，test 测试）
 docs/           截图
-latest.json     版本清单，App 更新检测的国内备用源（jsDelivr CDN）
+latest.json     版本清单，App 更新检测的国内备用源（jsDelivr @latest）
 dist/           本机打包产物与安装说明（不入库，APK 走 Releases）
 ```
 

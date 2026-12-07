@@ -50,7 +50,8 @@ Future<void> showUpdateDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '当前 ${state.appVersion}${newer ? ' → 最新 ${info.version}' : ''}',
+                '当前 ${state.appVersion} · 最新 ${info.version}'
+                '${state.updateSource == null ? '' : ' · ${state.updateSource}'}',
                 style: label(11.5, c.faint),
               ),
               if (newer && info.notes.isNotEmpty) ...[
@@ -141,7 +142,10 @@ String updateSubtitle(AppState state) {
     return '发现新版本 ${u.version}，点这里查看';
   }
   if (state.updateError != null) return '上次检查失败：${state.updateError}';
-  if (u != null) return '已是最新版本 ${state.appVersion}';
+  if (u != null) {
+    final src = state.updateSource;
+    return '已是最新版本 ${state.appVersion}${src == null ? '' : '（$src）'}';
+  }
   return '当前版本 ${state.appVersion}，点这里检查';
 }
 
