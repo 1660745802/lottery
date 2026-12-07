@@ -7,9 +7,8 @@ import 'theme.dart';
 
 class StatsPage extends StatelessWidget {
   final AppState state;
-  final bool embedded;
 
-  const StatsPage({super.key, required this.state, this.embedded = false});
+  const StatsPage({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -34,13 +33,11 @@ class StatsPage extends StatelessWidget {
           body: SafeArea(
             bottom: false,
             child: ListView(
-              padding: EdgeInsets.fromLTRB(20, embedded ? 4 : 14, 20, 110),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
               children: [
-                if (!embedded) ...[
-                  const Text('统计',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-                  const SizedBox(height: 20),
-                ],
+                const Text('统计',
+                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                const SizedBox(height: 20),
                 _Hero(summary: summary),
                 const SizedBox(height: 12),
                 Row(

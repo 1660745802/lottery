@@ -1,7 +1,7 @@
 name: piaojia
 description: "票夹 · 本地优先的彩票持仓账本（双色球 / 大乐透）"
 publish_to: 'none'
-version: 0.4.0+4
+version: 0.4.1+5
 
 environment:
   sdk: ^3.12.0

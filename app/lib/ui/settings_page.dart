@@ -61,7 +61,7 @@ class SettingsPage extends StatelessWidget {
                     title: '历史开奖数据',
                     subtitle: state.historyBusy
                         ? '正在拉取 ${state.historyDone}/${state.historyTotal} 期…'
-                        : '双色球 ${state.historyCount('ssq')} 期 · 大乐透 ${state.historyCount('dlt')} 期，回测和统计都靠它',
+                        : '双色球 ${state.historyCount('ssq')} 期 · 大乐透 ${state.historyCount('dlt')} 期，用来核对往期票据',
                     onTap: () {
                       if (!state.historyBusy) _loadHistory(context);
                     },
@@ -117,7 +117,7 @@ class SettingsPage extends StatelessWidget {
                   _Info(
                     icon: Icons.casino_outlined,
                     title: '关于选号',
-                    subtitle: '彩票每期独立随机，任何号码的中奖概率都一样；回测只用来检验选号风格',
+                    subtitle: '彩票每期独立随机，任何号码的中奖概率都一样，机选和精选没有区别',
                   ),
                 ]),
                 const SizedBox(height: 18),

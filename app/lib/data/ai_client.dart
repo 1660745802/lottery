@@ -37,6 +37,7 @@ class AiClient {
     int maxTokens = 1400,
     double temperature = 0.4,
     Duration timeout = const Duration(seconds: 90),
+    bool acceptReasoning = false,
   }) async {
     if (!config.hasKey) {
       throw const AiException('还没有配置 AI 接口，请到 设置 → AI 接口 填写 API Key');
@@ -95,10 +96,39 @@ class AiClient {
       final err = decoded['error'];
       throw AiException(err is Map ? '${err['message']}' : '接口没有返回内容');
     }
-    final message = (choices.first as Map)['message'];
-    final text = message is Map ? message['content'] : null;
-    if (text is String && text.trim().isNotEmpty) return text.trim();
+    final choice = choices.first as Map;
+    final message = choice['message'];
+    final text = _contentText(message is Map ? message['content'] : null);
+    if (text.isNotEmpty) return text;
+
+    // 思考型模型（glm-4.5v / qvq / qwen3-vl-thinking 等）会先写 reasoning_content，
+    // token 不够时正文就是空的。连通性测试认这个，正式识别不认（要的是 JSON）。
+    if (acceptReasoning && message is Map) {
+      final reasoning = _contentText(message['reasoning_content']);
+      if (reasoning.isNotEmpty) return reasoning;
+    }
+    if ('${choice['finish_reason']}' == 'length') {
+      throw AiException('模型只输出了思考过程就被 max_tokens=$maxTokens 截断了，正文是空的。换个非思考型模型，或直接用拍照识别试试');
+    }
     throw const AiException('模型返回了空内容，换个模型试试');
+  }
+
+  /// content 可能是字符串，也可能是 [{'type':'text','text':...}] 这样的分段数组。
+  static String _contentText(dynamic content) {
+    if (content is String) return content.trim();
+    if (content is List) {
+      final buffer = StringBuffer();
+      for (final part in content) {
+        if (part is String) {
+          buffer.write(part);
+        } else if (part is Map) {
+          final t = part['text'] ?? part['content'];
+          if (t is String) buffer.write(t);
+        }
+      }
+      return buffer.toString().trim();
+    }
+    return '';
   }
 
   String _errorText(http.Response res) {
@@ -148,12 +178,14 @@ class AiClient {
     return null;
   }
 
+  /// 连通性测试：给足 token，思考型模型的思考内容也算连通。
   Future<String> ping() => complete(
         system: '你是一个连通性测试助手。',
         user: '只回复两个字：可用',
-        maxTokens: 16,
+        maxTokens: 2048,
         temperature: 0,
-        timeout: const Duration(seconds: 30),
+        timeout: const Duration(seconds: 60),
+        acceptReasoning: true,
       );
 
   void close() => _http.close();

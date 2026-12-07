@@ -29,7 +29,7 @@ class TicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = ticket.config;
     final won = result.won;
-    final firstRow = ticket.rows.first;
+    final multi = ticket.rows.length > 1;
     final hitFront = draw?.front.toSet() ?? const <int>{};
     final hitBack = draw?.back.toSet() ?? const <int>{};
 
@@ -68,32 +68,26 @@ class TicketCard extends StatelessWidget {
                           fontFeatures: tabular,
                         ),
                       ),
+                      if (multi) ...[
+                        const SizedBox(width: 7),
+                        Text('${ticket.rows.length} 注', style: label(11.5, context.c.muted)),
+                      ],
                       const Spacer(),
                       StatusBadge(result: result, game: game, compact: true),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  BallsRow(
-                    front: firstRow.front,
-                    back: firstRow.back,
-                    game: game,
-                    hitFront: hitFront,
-                    hitBack: hitBack,
-                  ),
-                  if (ticket.rows.length > 1) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Text(
-                          '另有 ${ticket.rows.length - 1} 注',
-                          style: TextStyle(fontSize: 11.5, color: context.c.muted),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '共 ${ticket.rows.length} 注',
-                          style: TextStyle(fontSize: 11.5, color: context.c.faint),
-                        ),
-                      ],
+                  // 一张票的所有注全部铺开，不用点进详情。
+                  for (var i = 0; i < ticket.rows.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 9),
+                    _BetLine(
+                      index: multi ? i + 1 : 0,
+                      row: ticket.rows[i],
+                      result: i < result.rows.length ? result.rows[i] : null,
+                      game: game,
+                      hitFront: hitFront,
+                      hitBack: hitBack,
+                      compact: multi,
                     ),
                   ],
                 ],
@@ -162,6 +156,72 @@ class TicketCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 7),
         decoration: BoxDecoration(color: context.c.faint, shape: BoxShape.circle),
       );
+}
+
+/// 票面上的一注：号码球 +（中奖时）这一注的奖金。
+class _BetLine extends StatelessWidget {
+  final int index;
+  final BetRow row;
+  final RowResult? result;
+  final GameConfig game;
+  final Set<int> hitFront;
+  final Set<int> hitBack;
+  final bool compact;
+
+  const _BetLine({
+    required this.index,
+    required this.row,
+    required this.result,
+    required this.game,
+    required this.hitFront,
+    required this.hitBack,
+    required this.compact,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final r = result;
+    final amount = r?.amount ?? 0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (index > 0)
+          SizedBox(
+            width: 17,
+            child: Text(
+              '$index',
+              style: TextStyle(
+                fontSize: 10.5,
+                color: context.c.faint,
+                fontFeatures: tabular,
+              ),
+            ),
+          ),
+        Expanded(
+          child: BallsRow(
+            front: row.front,
+            back: row.back,
+            game: game,
+            hitFront: hitFront,
+            hitBack: hitBack,
+            size: compact ? 24 : 27,
+          ),
+        ),
+        if (amount > 0) ...[
+          const SizedBox(width: 8),
+          Text(
+            '¥${formatMoney(amount)}',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: context.c.gold,
+              fontFeatures: tabular,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _ClaimState extends StatelessWidget {

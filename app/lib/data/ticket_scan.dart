@@ -53,7 +53,7 @@ Future<ScanResult> scanTicketPhoto({
     system: _scanSystem,
     user: user.toString(),
     images: [image],
-    maxTokens: 1600,
+    maxTokens: 3000,
     temperature: 0.1,
     timeout: const Duration(seconds: 120),
   );

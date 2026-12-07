@@ -1,7 +1,7 @@
 {
-  "version": "0.4.0",
-  "notes": "· 更新检测：启动时自动查一次，设置里可手动检查，发现新版一键跳下载\n· 复式票按展开的每一注逐级计奖，详情列出「奖级 × 注数」\n· 账本文件损坏时自动备份并停止写入\n· 大乐透派奖归并；追加比例按开奖日期取 80% / 60%\n· CSV 兼容 GBK 编码、全角数字与全角分隔符\n· 深浅色主题、拍照识别、策略回测",
-  "pageUrl": "https://github.com/1660745802/lottery/releases/latest",
-  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.0/piaojia-0.4.0-arm64-v8a.apk",
+  "version": "0.4.1",
+  "notes": "0.4.1\n· 一张票的多注号码在票夹里全部铺开，中奖那注直接显示金额\n· 修复思考型视觉模型「测试连接」误报空内容\n· 移除回测，底部改为 票夹 / 开奖 / 统计 / 设置\n· 拍照入口移到标题栏",
+  "pageUrl": "https://github.com/1660745802/lottery/releases/tag/v0.4.1",
+  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.1/piaojia-0.4.1-arm64-v8a.apk",
   "publishedAt": "2026-12-07"
 }

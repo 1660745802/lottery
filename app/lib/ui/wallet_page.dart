@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import 'components.dart';
+import 'scan_page.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 import 'ticket_card.dart';
@@ -67,7 +68,7 @@ class _WalletPageState extends State<WalletPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverToBoxAdapter(child: _Header(state: state, onSettings: _openSettings)),
+            SliverToBoxAdapter(child: _Header(state: state, onSettings: _openSettings, onScan: _openScanner)),
             SliverToBoxAdapter(child: _filters()),
             if (_visible.isEmpty)
               SliverFillRemaining(
@@ -98,6 +99,12 @@ class _WalletPageState extends State<WalletPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openScanner() async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ScanPage(state: state)),
     );
   }
 
@@ -141,8 +148,9 @@ class _WalletPageState extends State<WalletPage> {
 class _Header extends StatelessWidget {
   final AppState state;
   final VoidCallback onSettings;
+  final VoidCallback onScan;
 
-  const _Header({required this.state, required this.onSettings});
+  const _Header({required this.state, required this.onSettings, required this.onScan});
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +211,13 @@ class _Header extends StatelessWidget {
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: 1.5),
                     ),
                     const Spacer(),
+                    IconButton(
+                      onPressed: onScan,
+                      icon: const Icon(Icons.photo_camera_rounded, size: 21),
+                      color: context.c.muted,
+                      visualDensity: VisualDensity.compact,
+                      tooltip: '拍照记一笔',
+                    ),
                     _SyncButton(state: state),
                     IconButton(
                       onPressed: onSettings,

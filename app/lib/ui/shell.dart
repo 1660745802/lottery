@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
-import 'analysis_page.dart';
+import 'stats_page.dart';
 import 'draws_page.dart';
-import 'scan_page.dart';
 import 'ticket_editor.dart';
 import 'settings_page.dart';
 import 'theme.dart';
@@ -46,22 +45,13 @@ class _AppShellState extends State<AppShell> {
   static const _tabs = [
     (icon: Icons.receipt_long_outlined, active: Icons.receipt_long_rounded, label: '票夹'),
     (icon: Icons.ballot_outlined, active: Icons.ballot_rounded, label: '开奖'),
-    (icon: Icons.insights_outlined, active: Icons.insights_rounded, label: '分析'),
+    (icon: Icons.insights_outlined, active: Icons.insights_rounded, label: '统计'),
     (icon: Icons.tune_rounded, active: Icons.tune_rounded, label: '设置'),
   ];
 
   Future<void> _openEditor() async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => TicketEditorPage(state: widget.state)),
-    );
-    if (saved == true && mounted) {
-      setState(() => _index = 0);
-    }
-  }
-
-  Future<void> _openScanner() async {
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ScanPage(state: widget.state)),
     );
     if (saved == true && mounted) {
       setState(() => _index = 0);
@@ -80,7 +70,7 @@ class _AppShellState extends State<AppShell> {
               children: [
                 WalletPage(state: widget.state),
                 DrawsPage(state: widget.state),
-                AnalysisPage(state: widget.state),
+                StatsPage(state: widget.state),
                 SettingsPage(state: widget.state),
               ],
             ),
@@ -92,19 +82,6 @@ class _AppShellState extends State<AppShell> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  FloatingActionButton.small(
-                    heroTag: 'scan-ticket',
-                    onPressed: _openScanner,
-                    backgroundColor: context.c.surfaceHigh,
-                    foregroundColor: context.c.ink,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: context.c.line),
-                    ),
-                    child: const Icon(Icons.photo_camera_rounded, size: 19),
-                  ),
-                  const SizedBox(height: 10),
                   FloatingActionButton.extended(
                     heroTag: 'add-ticket',
                     onPressed: _openEditor,

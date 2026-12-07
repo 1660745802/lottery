@@ -106,6 +106,64 @@ void main() {
       );
     });
 
+    test('content 是分段数组也能读', () async {
+      final client = clientReturning(jsonEncode({
+        'choices': [
+          {
+            'message': {
+              'content': [
+                {'type': 'text', 'text': '可'},
+                {'type': 'text', 'text': '用'},
+              ]
+            }
+          }
+        ]
+      }));
+      expect(await client.ping(), '可用');
+    });
+
+    test('思考型模型只返回 reasoning_content 时，连通性测试算通过', () async {
+      final client = clientReturning(jsonEncode({
+        'choices': [
+          {
+            'finish_reason': 'length',
+            'message': {'content': '', 'reasoning_content': '用户要我回复可用……'}
+          }
+        ]
+      }));
+      expect(await client.ping(), contains('可用'));
+    });
+
+    test('正文被 max_tokens 截断时给出可操作提示', () async {
+      final client = clientReturning(jsonEncode({
+        'choices': [
+          {
+            'finish_reason': 'length',
+            'message': {'content': ''}
+          }
+        ]
+      }));
+      expect(
+        () => client.complete(system: 's', user: 'u'),
+        throwsA(isA<AiException>().having((e) => e.message, 'message', contains('截断'))),
+      );
+    });
+
+    test('真的空回复仍然报错', () async {
+      final client = clientReturning(jsonEncode({
+        'choices': [
+          {
+            'finish_reason': 'stop',
+            'message': {'content': '   '}
+          }
+        ]
+      }));
+      expect(
+        () => client.ping(),
+        throwsA(isA<AiException>().having((e) => e.message, 'message', contains('空内容'))),
+      );
+    });
+
     test('没配 Key 直接拒绝', () async {
       final client = AiClient(const AiConfig());
       expect(() => client.complete(system: 's', user: 'u'), throwsA(isA<AiException>()));
