@@ -96,7 +96,9 @@ class AiClient {
       final err = decoded['error'];
       throw AiException(err is Map ? '${err['message']}' : '接口没有返回内容');
     }
-    final choice = choices.first as Map;
+    final first = choices.first;
+    if (first is! Map) throw const AiException('接口返回格式不认识');
+    final choice = first;
     final message = choice['message'];
     final text = _contentText(message is Map ? message['content'] : null);
     if (text.isNotEmpty) return text;

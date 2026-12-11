@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -55,15 +56,11 @@ class _NumberPickerSheetState extends State<_NumberPickerSheet> {
   }
 
   void _random() {
-    final rnd = DateTime.now().microsecondsSinceEpoch;
-    final f = <int>{};
-    final b = <int>{};
-    while (f.length < game.frontPick) {
-      f.add((rnd >> (f.length * 3) & 0x7fffffff) % game.frontMax + 1);
-    }
-    while (b.length < game.backPick) {
-      b.add((rnd >> (b.length * 5 + 3) & 0x7fffffff) % game.backMax + 1);
-    }
+    final rnd = Random.secure();
+    List<int> draw(int max, int count) =>
+        (List<int>.generate(max, (i) => i + 1)..shuffle(rnd)).take(count).toList();
+    final f = draw(game.frontMax, game.frontPick);
+    final b = draw(game.backMax, game.backPick);
     setState(() {
       _front
         ..clear()

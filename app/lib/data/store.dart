@@ -261,23 +261,32 @@ class AppState extends ChangeNotifier {
     await _persistSettings();
   }
 
+  Future<void> _writeChain = Future.value();
+
+  /// 把写盘排成队，避免两次并发保存抢同一个 .tmp 文件。
+  Future<void> _enqueue(Future<void> Function() job) {
+    final next = _writeChain.then((_) => job());
+    _writeChain = next.catchError((_) {});
+    return next;
+  }
+
   Future<void> _persistSettings() async {
     final file = _settingsFile;
     if (file == null) return;
-    try {
-      await file.writeAsString(
-        jsonEncode({
-          'ai': _ai.toJson(),
-          'themeMode': _themeMode,
-          'autoUpdateCheck': _autoUpdateCheck,
-          'dismissedUpdate': _dismissedUpdate,
-          'lastUpdateCheck': _lastUpdateCheck?.toUtc().toIso8601String(),
-        }),
-        flush: true,
-      );
-    } catch (err) {
-      debugPrint('保存设置失败: $err');
-    }
+    final body = jsonEncode({
+      'ai': _ai.toJson(),
+      'themeMode': _themeMode,
+      'autoUpdateCheck': _autoUpdateCheck,
+      'dismissedUpdate': _dismissedUpdate,
+      'lastUpdateCheck': _lastUpdateCheck?.toUtc().toIso8601String(),
+    });
+    await _enqueue(() async {
+      try {
+        await file.writeAsString(body, flush: true);
+      } catch (err) {
+        debugPrint('保存设置失败: $err');
+      }
+    });
   }
 
   Future<void> _persist() async {
@@ -292,13 +301,16 @@ class AppState extends ChangeNotifier {
       },
       'lastSync': _lastSync?.toUtc().toIso8601String(),
     };
-    try {
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(payload), flush: true);
-      await tmp.rename(file.path);
-    } catch (err) {
-      debugPrint('保存失败: $err');
-    }
+    final body = jsonEncode(payload);
+    await _enqueue(() async {
+      try {
+        final tmp = File('${file.path}.tmp');
+        await tmp.writeAsString(body, flush: true);
+        await tmp.rename(file.path);
+      } catch (err) {
+        debugPrint('保存失败: $err');
+      }
+    });
   }
 
   Future<void> sync({bool force = false, bool silent = false}) async {

@@ -1,7 +1,7 @@
 {
-  "version": "0.4.2",
-  "notes": "0.4.2\n· 修复从票夹右上角进入设置时背景发黑\n· 更新检测改用 @latest 标签源并增加两个 CDN 镜像，检查结果会显示命中的源\n· 设置页卡片点击水波纹恢复正常",
-  "pageUrl": "https://github.com/1660745802/lottery/releases/tag/v0.4.2",
-  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.2/piaojia-0.4.2-arm64-v8a.apk",
-  "publishedAt": "2026-12-07"
+  "version": "0.4.3",
+  "notes": "0.4.3\n· 修复记一笔点「机选」经常卡死\n· 账本与设置写盘改为排队，避免并发写坏文件\n· AI 返回格式异常时给出提示",
+  "pageUrl": "https://github.com/1660745802/lottery/releases/tag/v0.4.3",
+  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.3/piaojia-0.4.3-arm64-v8a.apk",
+  "publishedAt": "2026-12-11"
 }
