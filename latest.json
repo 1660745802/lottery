@@ -1,7 +1,7 @@
 {
-  "version": "0.4.3",
-  "notes": "0.4.3\n· 修复记一笔点「机选」经常卡死\n· 账本与设置写盘改为排队，避免并发写坏文件\n· AI 返回格式异常时给出提示",
-  "pageUrl": "https://github.com/1660745802/lottery/releases/tag/v0.4.3",
-  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.3/piaojia-0.4.3-arm64-v8a.apk",
-  "publishedAt": "2026-12-11"
+  "version": "0.4.4",
+  "notes": "0.4.4\n· 应用内更新：直接下载 APK 并调起系统安装器\n· 拍照识别遇到网络异常会自动重试一次",
+  "pageUrl": "https://github.com/1660745802/lottery/releases/tag/v0.4.4",
+  "apkUrl": "https://github.com/1660745802/lottery/releases/download/v0.4.4/piaojia-0.4.4-arm64-v8a.apk",
+  "publishedAt": "2026-12-15"
 }

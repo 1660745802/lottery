@@ -27,6 +27,7 @@ class _ScanPageState extends State<ScanPage> {
 
   Uint8List? _image;
   bool _busy = false;
+  String _busyNote = '正在读票，通常 5-20 秒…';
   String? _error;
   ScanResult? _result;
   GameKind _gameHint = GameKind.ssq;
@@ -70,20 +71,33 @@ class _ScanPageState extends State<ScanPage> {
     }
     setState(() {
       _busy = true;
+      _busyNote = '正在读票，通常 5-20 秒…';
       _error = null;
       _result = null;
     });
     final client = AiClient(config);
     try {
       final fallback = widget.state.suggestedIssue(GameConfig.of(_gameHint.name));
-      final result = await scanTicketPhoto(
-        client: client,
-        image: image,
-        fallbackIssue: fallback,
-        hint: _hint.text,
-      );
-      if (!mounted) return;
-      setState(() => _result = result);
+      ScanResult? result;
+      // 网络抖动 / 超时 / 限流 / 5xx 时自动重试一次，免得用户手动点重试。
+      for (var attempt = 0; attempt < 2 && result == null; attempt++) {
+        try {
+          result = await scanTicketPhoto(
+            client: client,
+            image: image,
+            fallbackIssue: fallback,
+            hint: _hint.text,
+          );
+        } on AiException catch (err) {
+          if (!err.transient || attempt == 1) rethrow;
+          if (!mounted) return;
+          setState(() => _busyNote = '第一次没成功，正在自动重试…');
+          await Future<void>.delayed(const Duration(milliseconds: 800));
+          if (!mounted) return;
+        }
+      }
+      if (!mounted || result == null) return;
+      setState(() => _result = result!);
     } on AiException catch (err) {
       if (!mounted) return;
       setState(() => _error = err.message);
@@ -165,7 +179,7 @@ class _ScanPageState extends State<ScanPage> {
                 children: [
                   SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: context.c.red)),
                   const SizedBox(width: 12),
-                  Text('正在读票，通常 5-20 秒…', style: label(12.5, context.c.muted)),
+                  Text(_busyNote, style: label(12.5, context.c.muted)),
                 ],
               ),
             ],

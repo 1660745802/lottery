@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/store.dart';
 import '../data/updater.dart';
 import 'theme.dart';
+import 'update_install_dialog.dart';
 
 /// 发现新版本时的提示。手动检查也用它展示结果。
 Future<void> showUpdateDialog(
@@ -93,7 +93,7 @@ Future<void> showUpdateDialog(
               ),
               onPressed: () async {
                 Navigator.of(ctx).pop();
-                await _openDownload(context, info);
+                await startInAppUpdate(context, info);
               },
               child: const Text('去下载', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
             ),
@@ -101,30 +101,6 @@ Future<void> showUpdateDialog(
       );
     },
   );
-}
-
-Future<void> _openDownload(BuildContext context, UpdateInfo info) async {
-  final url = info.apkUrl ?? info.pageUrl;
-  var ok = false;
-  try {
-    ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  } catch (_) {
-    ok = false;
-  }
-  if (!ok && context.mounted) {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.c.surface,
-        surfaceTintColor: Colors.transparent,
-        title: const Text('打不开浏览器', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        content: SelectableText(url, style: label(12, ctx.c.muted)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('好')),
-        ],
-      ),
-    );
-  }
 }
 
 /// 启动时若有新版就提示一次（同一版本点过「稍后」就不再弹）。

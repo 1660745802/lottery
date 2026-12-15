@@ -8,7 +8,10 @@ import 'ai_settings.dart';
 
 class AiException implements Exception {
   final String message;
-  const AiException(this.message);
+
+  /// 网络抖动、超时、限流、服务端 5xx 这类过一会儿重试可能成功的错误。
+  final bool transient;
+  const AiException(this.message, {this.transient = false});
   @override
   String toString() => message;
 }
@@ -80,13 +83,14 @@ class AiClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const AiException('请求超时了，检查网络或换个模型再试');
+      throw const AiException('请求超时了，检查网络或换个模型再试', transient: true);
     } catch (err) {
-      throw AiException('连不上接口：$err');
+      throw AiException('连不上接口：$err', transient: true);
     }
 
     if (res.statusCode != 200) {
-      throw AiException(_errorText(res));
+      final transient = res.statusCode == 408 || res.statusCode == 429 || res.statusCode >= 500;
+      throw AiException(_errorText(res), transient: transient);
     }
 
     final decoded = jsonDecode(utf8.decode(res.bodyBytes));
