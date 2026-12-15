@@ -61,7 +61,12 @@ Future<ScanResult> scanTicketPhoto({
 
   final json = AiClient.extractJson(reply);
   if (json is! Map) {
-    throw const AiException('没读懂模型的回复，换一张更清晰的照片或换个视觉模型试试', transient: true);
+    final flat = reply.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final snippet = flat.length > 80 ? '${flat.substring(0, 80)}…' : flat;
+    throw AiException(
+      '没读懂模型的回复，换一张更清晰的照片或换个视觉模型试试\n模型原话：$snippet',
+      transient: true,
+    );
   }
 
   final warnings = <String>[

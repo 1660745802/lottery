@@ -105,6 +105,19 @@ class AiClient {
     final choice = first;
     final message = choice['message'];
     final text = _contentText(message is Map ? message['content'] : null);
+    final finish = '${choice['finish_reason']}';
+    // 输出被 max_tokens 截断时，正文可能是半截 JSON，不能当成功回复用。
+    if (finish == 'length') {
+      if (text.isEmpty && acceptReasoning && message is Map) {
+        final reasoning = _contentText(message['reasoning_content']);
+        if (reasoning.isNotEmpty) return reasoning;
+      }
+      throw AiException(
+        '模型回复被 max_tokens=$maxTokens 截断了（finish_reason=length），回答不完整。'
+        '换个非思考型模型，或把思考关掉再试',
+        transient: true,
+      );
+    }
     if (text.isNotEmpty) return text;
 
     // 思考型模型（glm-4.5v / qvq / qwen3-vl-thinking 等）会先写 reasoning_content，
@@ -112,9 +125,6 @@ class AiClient {
     if (acceptReasoning && message is Map) {
       final reasoning = _contentText(message['reasoning_content']);
       if (reasoning.isNotEmpty) return reasoning;
-    }
-    if ('${choice['finish_reason']}' == 'length') {
-      throw AiException('模型只输出了思考过程就被 max_tokens=$maxTokens 截断了，正文是空的。换个非思考型模型，或直接用拍照识别试试');
     }
     throw const AiException('模型返回了空内容，换个模型试试', transient: true);
   }

@@ -156,6 +156,23 @@ void main() {
       );
     });
 
+    test('正文被截断只剩半截 JSON 时不会当成功回复', () async {
+      final client = clientReturning(jsonEncode({
+        'choices': [
+          {
+            'finish_reason': 'length',
+            'message': {'content': '{"game":"ssq","issue":"20261'}
+          }
+        ]
+      }));
+      expect(
+        () => client.complete(system: 's', user: 'u'),
+        throwsA(isA<AiException>()
+            .having((e) => e.message, 'message', contains('截断'))
+            .having((e) => e.transient, 'transient', isTrue)),
+      );
+    });
+
     test('真的空回复仍然报错', () async {
       final client = clientReturning(jsonEncode({
         'choices': [
@@ -323,6 +340,7 @@ void main() {
         scanTicketPhoto(client: client, image: Uint8List.fromList([0]), fallbackIssue: '2026140'),
         throwsA(isA<AiException>()
             .having((e) => e.message, 'message', contains('没读懂'))
+            .having((e) => e.message, 'message', contains('模型原话'))
             .having((e) => e.transient, 'transient', isTrue)),
       );
     });
