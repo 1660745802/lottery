@@ -116,7 +116,7 @@ class AiClient {
     if ('${choice['finish_reason']}' == 'length') {
       throw AiException('模型只输出了思考过程就被 max_tokens=$maxTokens 截断了，正文是空的。换个非思考型模型，或直接用拍照识别试试');
     }
-    throw const AiException('模型返回了空内容，换个模型试试');
+    throw const AiException('模型返回了空内容，换个模型试试', transient: true);
   }
 
   /// content 可能是字符串，也可能是 [{'type':'text','text':...}] 这样的分段数组。
@@ -164,21 +164,132 @@ class AiClient {
     }
   }
 
-  /// 从模型回复里抠出 JSON（兼容 ```json 围栏和前后废话）。
+  /// 从模型回复里抠出 JSON（兼容 ```json 围栏、没闭合的围栏、前后废话、
+  /// 字符串里的裸换行和尾逗号）。
   static Object? extractJson(String text) {
-    var s = text.trim();
-    final fence = RegExp(r'```(?:json)?\s*([\s\S]*?)```').firstMatch(s);
-    if (fence != null) s = fence.group(1)!.trim();
+    final s = text.trim();
+    if (s.isEmpty) return null;
+    final candidates = <String>[];
+    final fence = RegExp(r'```[a-zA-Z]*\s*([\s\S]*?)(?:```|$)');
+    for (final m in fence.allMatches(s)) {
+      final body = m.group(1)!.trim();
+      if (body.isNotEmpty) candidates.add(body);
+    }
+    candidates.add(s);
+    for (final cand in candidates) {
+      final direct = _tryDecodeJson(cand);
+      if (direct != null) return direct;
+      for (final pair in const [('{', '}'), ('[', ']')]) {
+        var start = cand.indexOf(pair.$1);
+        while (start >= 0) {
+          final slice = _balancedJson(cand, start, pair.$1, pair.$2);
+          if (slice != null) {
+            final decoded = _tryDecodeJson(slice);
+            if (decoded != null) return decoded;
+          }
+          start = cand.indexOf(pair.$1, start + 1);
+        }
+      }
+    }
+    return null;
+  }
+
+  static Object? _tryDecodeJson(String s) {
     try {
       return jsonDecode(s);
     } catch (_) {}
-    for (final pair in [('{', '}'), ('[', ']')]) {
-      final start = s.indexOf(pair.$1);
-      final end = s.lastIndexOf(pair.$2);
-      if (start >= 0 && end > start) {
-        try {
-          return jsonDecode(s.substring(start, end + 1));
-        } catch (_) {}
+    final loose = _looseJson(s);
+    if (loose != s) {
+      try {
+        return jsonDecode(loose);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// 模型偶尔会在字符串里直接换行、留尾逗号，这里做最小修补再试。
+  static String _looseJson(String s) {
+    final out = StringBuffer();
+    var inString = false;
+    var escaped = false;
+    for (var i = 0; i < s.length; i++) {
+      final ch = s[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+          out.write(ch);
+          continue;
+        }
+        if (ch == '\\') {
+          escaped = true;
+          out.write(ch);
+          continue;
+        }
+        if (ch == '"') {
+          inString = false;
+          out.write(ch);
+          continue;
+        }
+        final code = ch.codeUnitAt(0);
+        if (code < 0x20) {
+          if (ch == '\n') {
+            out.write(r'\n');
+          } else if (ch == '\r') {
+            out.write(r'\r');
+          } else if (ch == '\t') {
+            out.write(r'\t');
+          } else {
+            out.write(' ');
+          }
+          continue;
+        }
+        out.write(ch);
+      } else {
+        if (ch == '"') {
+          inString = true;
+          out.write(ch);
+          continue;
+        }
+        if (ch == ',') {
+          var j = i + 1;
+          while (j < s.length && ' \n\r\t'.contains(s[j])) {
+            j++;
+          }
+          if (j < s.length && (s[j] == '}' || s[j] == ']')) continue;
+        }
+        out.write(ch);
+      }
+    }
+    return out.toString();
+  }
+
+  /// 从 start 起找括号配对的完整片段，跳过字符串里的括号。
+  static String? _balancedJson(String s, int start, String open, String close) {
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = start; i < s.length; i++) {
+      final ch = s[i];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+          continue;
+        }
+        if (ch == '\\') {
+          escaped = true;
+          continue;
+        }
+        if (ch == '"') inString = false;
+        continue;
+      }
+      if (ch == '"') {
+        inString = true;
+        continue;
+      }
+      if (ch == open) depth++;
+      if (ch == close) {
+        depth--;
+        if (depth == 0) return s.substring(start, i + 1);
       }
     }
     return null;

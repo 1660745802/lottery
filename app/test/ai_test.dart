@@ -80,6 +80,13 @@ void main() {
       expect(AiClient.extractJson('完全不是 json'), isNull);
     });
 
+    test('extractJson 容忍没闭合围栏、字符串裸换行、尾逗号和多余花括号', () {
+      expect(AiClient.extractJson('```json\n{"a":1}'), {'a': 1});
+      expect(AiClient.extractJson('{"note":"第一行\n第二行",}'), {'note': '第一行\n第二行'});
+      expect(AiClient.extractJson('说明 {"a":{"b":2}} 多余 }'), {'a': {'b': 2}});
+      expect(AiClient.extractJson('{"s":"里面有个 } 符号"} 尾巴'), {'s': '里面有个 } 符号'});
+    });
+
     test('请求带上模型、鉴权与图片', () async {
       http.Request? seen;
       final client = clientReturning(chatReply('可用'), inspect: (r) => seen = r);
@@ -308,6 +315,28 @@ void main() {
         () => scan({'game': '', 'rows': [], 'warnings': ['照片里不是双色球或大乐透彩票']}),
         throwsA(isA<AiException>().having((e) => e.message, 'message', contains('不是双色球'))),
       );
+    });
+
+    test('模型回复读不出 JSON 时标记为可重试', () async {
+      final client = clientReturning(chatReply('这张图有点糊，我看不清号码'));
+      await expectLater(
+        scanTicketPhoto(client: client, image: Uint8List.fromList([0]), fallbackIssue: '2026140'),
+        throwsA(isA<AiException>()
+            .having((e) => e.message, 'message', contains('没读懂'))
+            .having((e) => e.transient, 'transient', isTrue)),
+      );
+    });
+
+    test('围栏没闭合也能解析', () async {
+      final client = clientReturning(chatReply(
+          '```json\n{"game":"ssq","issue":"2026139","rows":[{"front":[1,2,3,4,5,6],"back":[7]}]}'));
+      final r = await scanTicketPhoto(
+        client: client,
+        image: Uint8List.fromList([0]),
+        fallbackIssue: '2026140',
+      );
+      expect(r.draft.rows.single.front, [1, 2, 3, 4, 5, 6]);
+      expect(r.draft.issue, '2026139');
     });
 
     test('全都识别不全时报错', () async {

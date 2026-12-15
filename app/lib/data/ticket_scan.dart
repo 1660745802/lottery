@@ -38,6 +38,7 @@ const String _scanSystem = '''
 4. 号码一律输出整数，不要补零字符串；看不清的号码不要瞎猜，写进 warnings。
 5. 「倍」「x2」「2倍」是 multiplier；大乐透票面出现「追加」则 append=true。
 6. 如果照片不是这两种彩票，返回 {"game":"","rows":[],"warnings":["照片里不是双色球或大乐透彩票"]}。
+7. JSON 必须严格合法：字符串里不要有裸换行，不要留尾逗号。
 ''';
 
 /// 用视觉模型把彩票照片读成一张待确认的票。
@@ -60,7 +61,7 @@ Future<ScanResult> scanTicketPhoto({
 
   final json = AiClient.extractJson(reply);
   if (json is! Map) {
-    throw AiException('没读懂模型的回复，换一张更清晰的照片或换个视觉模型试试');
+    throw const AiException('没读懂模型的回复，换一张更清晰的照片或换个视觉模型试试', transient: true);
   }
 
   final warnings = <String>[
